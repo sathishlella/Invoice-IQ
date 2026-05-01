@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InvoiceIQ AI — Invoice Parser & Expense Analyzer</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:#fff;color:#000;line-height:1.6}
+.container{max-width:1080px;margin:0 auto;padding:0 24px}
+header{border-bottom:1px solid #e5e5e5;padding:18px 0}
+.header-inner{display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:18px;font-weight:700;letter-spacing:-0.5px}
+.logo span{color:#888}
+.badge{font-size:11px;font-weight:600;color:#888;border:1px solid #e5e5e5;padding:3px 10px;border-radius:3px;font-family:'SF Mono',monospace}
+.hero{padding:48px 0 32px;border-bottom:1px solid #e5e5e5}
+.hero h1{font-size:42px;font-weight:700;letter-spacing:-1.5px;line-height:1.15}
+.hero p{font-size:17px;color:#666;margin-top:12px;max-width:640px}
+.input-section{padding:32px 0;border-bottom:1px solid #e5e5e5}
+.input-section h2{font-size:15px;font-weight:600;margin-bottom:12px;text-transform:uppercase;letter-spacing:0.5px;color:#888}
+textarea{width:100%;height:260px;border:1px solid #e5e5e5;padding:16px;font-family:'SF Mono',Consolas,monospace;font-size:13px;resize:vertical;outline:none;border-radius:0}
+textarea:focus{border-color:#000}
+.btn-row{display:flex;gap:12px;margin-top:16px;align-items:center}
+button{padding:12px 28px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid #000;background:#000;color:#fff;font-family:inherit;transition:all 0.15s}
+button:hover{background:#222}
+.btn-secondary{background:#fff;color:#000}
+.btn-secondary:hover{background:#f5f5f5}
+.status{font-size:13px;color:#888;font-family:'SF Mono',monospace}
+.results{display:none;padding:32px 0}
+.results.active{display:block}
+.summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#e5e5e5;border:1px solid #e5e5e5;margin-bottom:32px}
+.summary-card{background:#fff;padding:20px;text-align:center}
+.summary-card .num{font-size:32px;font-weight:700;letter-spacing:-1px}
+.summary-card .lbl{font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:0.5px;margin-top:4px;font-family:'SF Mono',monospace}
+.section-title{font-size:15px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:#888;margin:28px 0 14px;padding-bottom:8px;border-bottom:1px solid #e5e5e5}
+.line-items-table{width:100%;border-collapse:collapse;border:1px solid #e5e5e5;margin-bottom:24px;font-size:13px}
+.line-items-table th{background:#fafafa;text-align:left;padding:10px 14px;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:#888;border-bottom:1px solid #e5e5e5}
+.line-items-table td{padding:10px 14px;border-bottom:1px solid #f0f0f0;vertical-align:top}
+.line-items-table tr:last-child td{border-bottom:none}
+.amount{font-family:'SF Mono',monospace;font-weight:600;text-align:right}
+.category-chip{display:inline-block;padding:2px 8px;font-size:11px;font-weight:600;border:1px solid #e5e5e5;border-radius:2px;font-family:'SF Mono',monospace}
+.cat-services{border-color:#3b82f6;color:#3b82f6}
+.cat-materials{border-color:#10b981;color:#10b981}
+.cat-travel{border-color:#f59e0b;color:#f59e0b}
+.cat-software{border-color:#8b5cf6;color:#8b5cf6}
+.cat-utilities{border-color:#06b6d4;color:#06b6d4}
+.cat-food{border-color:#ef4444;color:#ef4444}
+.cat-office{border-color:#6366f1;color:#6366f1}
+.cat-shipping{border-color:#d97706;color:#d97706}
+.cat-tax{border-color:#64748b;color:#64748b}
+.cat-other{border-color:#888;color:#888}
+.anomaly-card{border:1px solid #e5e5e5;padding:16px;margin-bottom:8px}
+.anomaly-card.severity-high{border-left:3px solid #ef4444}
+.anomaly-card.severity-medium{border-left:3px solid #f59e0b}
+.anomaly-card.severity-low{border-left:3px solid #3b82f6}
+.anomaly-type{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px}
+.anomaly-type.high{color:#ef4444}
+.anomaly-type.medium{color:#f59e0b}
+.anomaly-type.low{color:#3b82f6}
+.anomaly-desc{font-size:14px}
+.category-breakdown{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1px;background:#e5e5e5;border:1px solid #e5e5e5;margin-bottom:24px}
+.cat-card{background:#fff;padding:14px;display:flex;justify-content:space-between;align-items:center}
+.cat-name{font-size:13px;font-weight:600}
+.cat-amount{font-family:'SF Mono',monospace;font-size:14px;font-weight:700}
+.cat-bar{height:4px;background:#f0f0f0;margin-top:6px;border-radius:2px}
+.cat-bar-fill{height:100%;background:#000;border-radius:2px}
+.vendor-info{border:1px solid #e5e5e5;padding:16px;margin-bottom:24px}
+.vendor-row{display:flex;gap:32px;flex-wrap:wrap}
+.vendor-field{flex:1;min-width:160px}
+.vendor-label{font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:0.5px}
+.vendor-value{font-size:15px;font-weight:600;margin-top:2px}
+.totals-box{border:1px solid #000;padding:20px;margin-top:24px}
+.totals-row{display:flex;justify-content:space-between;padding:6px 0;font-size:14px}
+.totals-row.grand{font-size:20px;font-weight:700;border-top:1px solid #000;padding-top:12px;margin-top:8px}
+footer{border-top:1px solid #e5e5e5;padding:20px 0;margin-top:48px;display:flex;justify-content:space-between;align-items:center}
+.footer-left{display:flex;align-items:center;gap:10px}
+.dot{width:8px;height:8px;background:#22c55e;border-radius:50%}
+.footer-text{font-size:13px;font-weight:600;font-family:'SF Mono',monospace}
+.footer-right{font-size:13px;color:#888;font-family:'SF Mono',monospace}
+@media(max-width:768px){
+  .hero h1{font-size:28px}
+  .summary-grid{grid-template-columns:repeat(2,1fr)}
+  .category-breakdown{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<header><div class="container"><div class="header-inner">
+  <div class="logo">InvoiceIQ <span>AI</span></div>
+  <div class="badge">DAY 15 / 100</div>
+</div></div></header>
+
+<div class="container">
+  <div class="hero">
+    <h1>Paste an invoice.<br>Get instant intelligence.</h1>
+    <p>Line-item extraction, expense categorization, anomaly detection, duplicate charge flagging, tax validation, and totals verification. Zero uploads. Zero API. Runs entirely in your browser.</p>
+  </div>
+
+  <div class="input-section">
+    <h2>Invoice Text</h2>
+    <textarea id="input" placeholder="Paste your invoice text here... (or click 'Try Sample' to see it in action)"></textarea>
+    <div class="btn-row">
+      <button onclick="analyze()">Analyze Invoice</button>
+      <button class="btn-secondary" onclick="loadSample()">Try Sample</button>
+      <span class="status" id="status"></span>
+    </div>
+  </div>
+
+  <div class="results" id="results">
+    <div class="summary-grid" id="summaryGrid"></div>
+
+    <div class="section-title">Vendor Information</div>
+    <div class="vendor-info" id="vendorInfo"></div>
+
+    <div class="section-title">Line Items</div>
+    <table class="line-items-table" id="lineItemsTable">
+      <thead><tr><th>#</th><th>Description</th><th>Category</th><th>Qty</th><th style="text-align:right">Unit Price</th><th style="text-align:right">Amount</th></tr></thead>
+      <tbody id="lineItemsBody"></tbody>
+    </table>
+
+    <div class="section-title">Expense Breakdown by Category</div>
+    <div class="category-breakdown" id="catBreakdown"></div>
+
+    <div class="section-title" id="anomalyTitle">Anomalies & Flags</div>
+    <div id="anomalies"></div>
+
+    <div class="totals-box" id="totalsBox"></div>
+  </div>
+</div>
+
+<footer><div class="container" style="display:flex;justify-content:space-between;align-items:center">
+  <div class="footer-left"><div class="dot"></div><div class="footer-text">100 DAYS, 100 AI AGENTS | BY SATHISH LELLA</div></div>
+  <div class="footer-right">PARSE > EXTRACT > CATEGORIZE > FLAG</div>
+</div></footer>
+
+<script>
+// ================================================================
+// InvoiceIQ AI — Single Agentic Engine
+// ================================================================
+class InvoiceAgent {
+  // ---- MAIN ENTRY ----
+  analyze(text) {
+    if (!text || !text.trim()) return null;
+    const vendor = this.extractVendor(text);
+    const lineItems = this.extractLineItems(text);
+    const categorized = lineItems.map(li => ({ ...li, category: this.categorize(li.description) }));
+    const totals = this.computeTotals(text, categorized);
+    const anomalies = this.detectAnomalies(categorized, totals, text);
+    const categoryBreakdown = this.breakdownByCategory(categorized);
+    return { vendor, lineItems: categorized, totals, anomalies, categoryBreakdown, itemCount: categorized.length };
+  }
+
+  // ---- VENDOR EXTRACTION ----
+  extractVendor(text) {
+    const vendor = { name: '', invoiceNumber: '', date: '', dueDate: '', from: '', to: '' };
+
+    // Invoice number
+    const invMatch = text.match(/(?:invoice|inv)[\s#:]*([A-Z0-9][\w-]{2,20})/i);
+    if (invMatch) vendor.invoiceNumber = invMatch[1];
+
+    // Date
+    const dateMatch = text.match(/(?:date|issued|invoice date)[:\s]*(\w+[\s./-]\d{1,2}[,\s./-]*\d{2,4})/i);
+    if (dateMatch) vendor.date = dateMatch[1].trim();
+
+    // Due date
+    const dueMatch = text.match(/(?:due|payment due|due date)[:\s]*(\w+[\s./-]\d{1,2}[,\s./-]*\d{2,4})/i);
+    if (dueMatch) vendor.dueDate = dueMatch[1].trim();
+
+    // From / To (Bill from / Bill to)
+    const fromMatch = text.match(/(?:from|billed? from|seller|vendor)[:\s]*\n?\s*(.+)/i);
+    if (fromMatch) vendor.from = fromMatch[1].trim().slice(0, 80);
+
+    const toMatch = text.match(/(?:bill(?:ed)? to|to|buyer|client|customer)[:\s]*\n?\s*(.+)/i);
+    if (toMatch) vendor.to = toMatch[1].trim().slice(0, 80);
+
+    // Vendor name: first non-empty line that looks like a company name
+    const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+    for (const line of lines.slice(0, 5)) {
+      if (line.length > 3 && line.length < 60 && !/^(invoice|date|from|to|bill|due|sub|tax|total|qty|desc|item|amount|price|#)/i.test(line)) {
+        vendor.name = line;
+        break;
+      }
+    }
+    return vendor;
+  }
+
+  // ---- LINE ITEM EXTRACTION ----
+  extractLineItems(text) {
+    const items = [];
+    const lines = text.split('\n');
+
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.length < 5) continue;
+
+      // Pattern 1: description ... qty ... unit_price ... amount
+      // e.g., "Web Development Services    10    $150.00    $1,500.00"
+      const fullMatch = trimmed.match(/^(.+?)\s{2,}(\d+(?:\.\d+)?)\s+\$?([\d,]+\.?\d*)\s+\$?([\d,]+\.?\d*)$/);
+      if (fullMatch) {
+        const desc = fullMatch[1].trim();
+        if (this.isLineItemDesc(desc)) {
+          items.push({
+            description: desc,
+            quantity: parseFloat(fullMatch[2]),
+            unitPrice: this.parseAmount(fullMatch[3]),
+            amount: this.parseAmount(fullMatch[4])
+          });
+          continue;
+        }
+      }
+
+      // Pattern 2: numbered line items  "1. Web Development  $1,500.00"
+      const numberedMatch = trimmed.match(/^\d+[.)]\s+(.+?)\s+\$?([\d,]+\.?\d*)$/);
+      if (numberedMatch) {
+        const desc = numberedMatch[1].trim();
+        if (this.isLineItemDesc(desc)) {
+          items.push({
+            description: desc,
+            quantity: 1,
+            unitPrice: this.parseAmount(numberedMatch[2]),
+            amount: this.parseAmount(numberedMatch[2])
+          });
+          continue;
+        }
+      }
+
+      // Pattern 3: "- Description  $amount" or "* Description  $amount"
+      const bulletMatch = trimmed.match(/^[-*]\s+(.+?)\s+\$?([\d,]+\.?\d*)$/);
+      if (bulletMatch) {
+        const desc = bulletMatch[1].trim();
+        if (this.isLineItemDesc(desc)) {
+          items.push({
+            description: desc,
+            quantity: 1,
+            unitPrice: this.parseAmount(bulletMatch[2]),
+            amount: this.parseAmount(bulletMatch[2])
+          });
+          continue;
+        }
+      }
+
+      // Pattern 4: "Description  $amount" (simple two-column)
+      const simpleMatch = trimmed.match(/^([A-Za-z][\w\s&/,.()\-]+?)\s{2,}\$?([\d,]+\.?\d{2})$/);
+      if (simpleMatch) {
+        const desc = simpleMatch[1].trim();
+        if (this.isLineItemDesc(desc) && !/^(subtotal|sub total|total|tax|discount|shipping|balance|amount due|grand total|payment|net|vat|gst|hst)/i.test(desc)) {
+          items.push({
+            description: desc,
+            quantity: 1,
+            unitPrice: this.parseAmount(simpleMatch[2]),
+            amount: this.parseAmount(simpleMatch[2])
+          });
+          continue;
+        }
+      }
+
+      // Pattern 5: qty x description @ unit_price  "2 x Widget Pro @ $49.99"
+      const qtyMatch = trimmed.match(/^(\d+)\s*x\s+(.+?)\s*@\s*\$?([\d,]+\.?\d*)$/i);
+      if (qtyMatch) {
+        const qty = parseInt(qtyMatch[1]);
+        const desc = qtyMatch[2].trim();
+        const unit = this.parseAmount(qtyMatch[3]);
+        items.push({ description: desc, quantity: qty, unitPrice: unit, amount: qty * unit });
+        continue;
+      }
+    }
+    return items;
+  }
+
+  isLineItemDesc(desc) {
+    if (desc.length < 3 || desc.length > 120) return false;
+    if (/^(date|from|to|bill|invoice|#|qty|quantity|description|item|price|amount|unit|total)/i.test(desc)) return false;
+    return true;
+  }
+
+  parseAmount(str) {
+    return parseFloat(str.replace(/,/g, '')) || 0;
+  }
+
+  // ---- EXPENSE CATEGORIZATION ----
+  categorize(desc) {
+    const d = desc.toLowerCase();
+    if (/\b(electric|gas|water|internet|phone|telecom|utility|utilities|power)\b/i.test(d)) return 'utilities';
+    if (/\b(consult|service|develop|design|engineer|support|maintenance|implementation|advisory|professional|hourly|labor|freelanc)/i.test(d)) return 'services';
+    if (/\b(software|saas|license|subscription|cloud|hosting|domain|aws|azure|api|app|plugin|tool)/i.test(d)) return 'software';
+    if (/\b(travel|flight|hotel|airfare|uber|taxi|mileage|rental car|lodging|accommodation|transport)/i.test(d)) return 'travel';
+    if (/\b(office|supplies|paper|printer|desk|chair|monitor|keyboard|furniture|stationery)/i.test(d)) return 'office';
+    if (/\b(food|meal|catering|lunch|dinner|coffee|snack|beverage|restaurant)/i.test(d)) return 'food';
+    if (/\b(ship|freight|delivery|courier|postage|fedex|ups|dhl|logistics)/i.test(d)) return 'shipping';
+    if (/\b(material|hardware|equipment|component|parts?\b|raw|inventory|product|widget|goods)/i.test(d)) return 'materials';
+    if (/\b(tax|vat|gst|hst|sales tax|duty|tariff)/i.test(d)) return 'tax';
+    return 'other';
+  }
+
+  // ---- TOTALS COMPUTATION ----
+  computeTotals(text, items) {
+    const subtotal = items.reduce((s, i) => s + i.amount, 0);
+    const t = text.toLowerCase();
+
+    // Extract stated tax
+    let taxAmount = 0;
+    const taxMatch = text.match(/(?:tax|vat|gst|hst|sales tax)\s*(?:\([^)]*\))?[:\s]*\$?([\d,]+\.?\d*)/i);
+    if (taxMatch) taxAmount = this.parseAmount(taxMatch[1]);
+
+    // Tax rate
+    let taxRate = 0;
+    const rateMatch = text.match(/(?:tax|vat|gst|hst)\s*\(?(\d+(?:\.\d+)?)\s*%\)?/i);
+    if (rateMatch) taxRate = parseFloat(rateMatch[1]);
+    else if (taxAmount > 0 && subtotal > 0) taxRate = Math.round((taxAmount / subtotal) * 10000) / 100;
+
+    // Discount
+    let discount = 0;
+    const discMatch = text.match(/discount[:\s]*-?\$?([\d,]+\.?\d*)/i);
+    if (discMatch) discount = this.parseAmount(discMatch[1]);
+
+    // Shipping
+    let shipping = 0;
+    const shipMatch = text.match(/(?:shipping|freight|delivery)[:\s]*\$?([\d,]+\.?\d*)/i);
+    if (shipMatch) shipping = this.parseAmount(shipMatch[1]);
+
+    // Stated total
+    let statedTotal = 0;
+    const totalMatch = text.match(/(?:^|[\n])(?:total|amount due|balance due|grand total)[:\s]*\$?([\d,]+\.?\d{2})/im);
+    if (totalMatch) statedTotal = this.parseAmount(totalMatch[1]);
+
+    const computedTotal = subtotal - discount + taxAmount + shipping;
+
+    return { subtotal, taxAmount, taxRate, discount, shipping, computedTotal, statedTotal };
+  }
+
+  // ---- ANOMALY DETECTION ----
+  detectAnomalies(items, totals, text) {
+    const anomalies = [];
+
+    // 1. Duplicate line items
+    const descMap = {};
+    items.forEach((item, i) => {
+      const key = item.description.toLowerCase().replace(/\s+/g, ' ');
+      if (descMap[key] !== undefined) {
+        anomalies.push({
+          type: 'Duplicate Line Item',
+          severity: 'high',
+          description: `"${item.description}" appears on line ${descMap[key] + 1} and line ${i + 1} with amounts $${items[descMap[key]].amount.toFixed(2)} and $${item.amount.toFixed(2)}`
+        });
+      } else {
+        descMap[key] = i;
+      }
+    });
+
+    // 2. Math verification — qty * unit != amount
+    items.forEach((item, i) => {
+      if (item.quantity > 0 && item.unitPrice > 0) {
+        const expected = Math.round(item.quantity * item.unitPrice * 100) / 100;
+        if (Math.abs(expected - item.amount) > 0.01) {
+          anomalies.push({
+            type: 'Math Error',
+            severity: 'high',
+            description: `Line ${i + 1}: ${item.quantity} x $${item.unitPrice.toFixed(2)} = $${expected.toFixed(2)}, but invoice shows $${item.amount.toFixed(2)} (difference: $${Math.abs(expected - item.amount).toFixed(2)})`
+          });
+        }
+      }
+    });
+
+    // 3. Total verification
+    if (totals.statedTotal > 0 && Math.abs(totals.computedTotal - totals.statedTotal) > 0.02) {
+      anomalies.push({
+        type: 'Total Mismatch',
+        severity: 'high',
+        description: `Computed total ($${totals.computedTotal.toFixed(2)}) does not match stated total ($${totals.statedTotal.toFixed(2)}). Difference: $${Math.abs(totals.computedTotal - totals.statedTotal).toFixed(2)}`
+      });
+    }
+
+    // 4. Missing tax
+    if (totals.taxAmount === 0 && totals.subtotal > 100) {
+      anomalies.push({
+        type: 'Missing Tax',
+        severity: 'medium',
+        description: `No tax found on an invoice of $${totals.subtotal.toFixed(2)}. Verify if tax-exempt or if tax was omitted.`
+      });
+    }
+
+    // 5. Unusual tax rate
+    if (totals.taxRate > 0 && (totals.taxRate > 30 || totals.taxRate < 1)) {
+      anomalies.push({
+        type: 'Unusual Tax Rate',
+        severity: 'medium',
+        description: `Tax rate of ${totals.taxRate}% seems unusual. Common rates: 5-20%. Verify this is correct.`
+      });
+    }
+
+    // 6. Large single item (>50% of total)
+    if (items.length > 1) {
+      items.forEach((item, i) => {
+        if (totals.subtotal > 0 && item.amount / totals.subtotal > 0.5) {
+          anomalies.push({
+            type: 'Concentration Risk',
+            severity: 'low',
+            description: `"${item.description}" is ${Math.round(item.amount / totals.subtotal * 100)}% of the total invoice ($${item.amount.toFixed(2)} of $${totals.subtotal.toFixed(2)})`
+          });
+        }
+      });
+    }
+
+    // 7. Round number amounts (potential estimates)
+    items.forEach(item => {
+      if (item.amount >= 1000 && item.amount % 100 === 0 && item.quantity === 1) {
+        anomalies.push({
+          type: 'Round Number',
+          severity: 'low',
+          description: `"${item.description}" has a round amount ($${item.amount.toFixed(2)}). This may be an estimate rather than actual cost.`
+        });
+      }
+    });
+
+    // 8. Missing invoice number
+    const invMatch = text.match(/(?:invoice|inv)[\s#:]*([A-Z0-9][\w-]{2,20})/i);
+    if (!invMatch) {
+      anomalies.push({
+        type: 'Missing Invoice Number',
+        severity: 'medium',
+        description: 'No invoice number detected. Invoices should have a unique identifier for tracking and tax records.'
+      });
+    }
+
+    // 9. Missing date
+    const dateMatch = text.match(/(?:date|issued)[:\s]*(\w+[\s./-]\d{1,2}[,\s./-]*\d{2,4})/i);
+    if (!dateMatch) {
+      anomalies.push({
+        type: 'Missing Date',
+        severity: 'medium',
+        description: 'No invoice date detected. Every invoice should have an issue date.'
+      });
+    }
+
+    return anomalies;
+  }
+
+  // ---- CATEGORY BREAKDOWN ----
+  breakdownByCategory(items) {
+    const cats = {};
+    items.forEach(item => {
+      if (!cats[item.category]) cats[item.category] = 0;
+      cats[item.category] += item.amount;
+    });
+    const total = Object.values(cats).reduce((s, v) => s + v, 0);
+    return Object.entries(cats)
+      .map(([name, amount]) => ({ name, amount, pct: total > 0 ? Math.round(amount / total * 100) : 0 }))
+      .sort((a, b) => b.amount - a.amount);
+  }
+}
+
+// ================================================================
+// UI LOGIC
+// ================================================================
+const agent = new InvoiceAgent();
+
+function analyze() {
+  const text = document.getElementById('input').value;
+  if (!text.trim()) { document.getElementById('status').textContent = 'Paste an invoice first.'; return; }
+
+  const t0 = performance.now();
+  const result = agent.analyze(text);
+  const ms = Math.round(performance.now() - t0);
+
+  if (!result || result.lineItems.length === 0) {
+    document.getElementById('status').textContent = 'No line items detected. Try a different invoice format.';
+    return;
+  }
+
+  document.getElementById('status').textContent = `Analyzed in ${ms}ms`;
+  renderResults(result);
+}
+
+function renderResults(r) {
+  const el = document.getElementById('results');
+  el.classList.add('active');
+
+  // Summary grid
+  document.getElementById('summaryGrid').innerHTML = `
+    <div class="summary-card"><div class="num">${r.lineItems.length}</div><div class="lbl">LINE ITEMS</div></div>
+    <div class="summary-card"><div class="num">$${formatNum(r.totals.computedTotal)}</div><div class="lbl">TOTAL</div></div>
+    <div class="summary-card"><div class="num">${r.categoryBreakdown.length}</div><div class="lbl">CATEGORIES</div></div>
+    <div class="summary-card"><div class="num">${r.anomalies.length}</div><div class="lbl">FLAGS</div></div>
+  `;
+
+  // Vendor info
+  document.getElementById('vendorInfo').innerHTML = `<div class="vendor-row">
+    <div class="vendor-field"><div class="vendor-label">VENDOR</div><div class="vendor-value">${r.vendor.name || 'Not detected'}</div></div>
+    <div class="vendor-field"><div class="vendor-label">INVOICE #</div><div class="vendor-value">${r.vendor.invoiceNumber || 'Not found'}</div></div>
+    <div class="vendor-field"><div class="vendor-label">DATE</div><div class="vendor-value">${r.vendor.date || 'Not found'}</div></div>
+    <div class="vendor-field"><div class="vendor-label">DUE DATE</div><div class="vendor-value">${r.vendor.dueDate || 'Not found'}</div></div>
+  </div>`;
+
+  // Line items table
+  document.getElementById('lineItemsBody').innerHTML = r.lineItems.map((li, i) => `
+    <tr>
+      <td style="color:#888">${i + 1}</td>
+      <td>${li.description}</td>
+      <td><span class="category-chip cat-${li.category}">${li.category.toUpperCase()}</span></td>
+      <td>${li.quantity}</td>
+      <td class="amount">$${li.unitPrice.toFixed(2)}</td>
+      <td class="amount">$${formatNum(li.amount)}</td>
+    </tr>
+  `).join('');
+
+  // Category breakdown
+  const maxCat = Math.max(...r.categoryBreakdown.map(c => c.amount));
+  document.getElementById('catBreakdown').innerHTML = r.categoryBreakdown.map(c => `
+    <div class="cat-card">
+      <div>
+        <div class="cat-name"><span class="category-chip cat-${c.name}">${c.name.toUpperCase()}</span></div>
+        <div class="cat-bar" style="width:120px;margin-top:8px"><div class="cat-bar-fill" style="width:${Math.round(c.amount/maxCat*100)}%"></div></div>
+      </div>
+      <div>
+        <div class="cat-amount">$${formatNum(c.amount)}</div>
+        <div style="font-size:11px;color:#888;text-align:right">${c.pct}%</div>
+      </div>
+    </div>
+  `).join('');
+
+  // Anomalies
+  const anomalyTitle = document.getElementById('anomalyTitle');
+  anomalyTitle.textContent = r.anomalies.length > 0 ? `Anomalies & Flags (${r.anomalies.length})` : 'Anomalies & Flags';
+  document.getElementById('anomalies').innerHTML = r.anomalies.length === 0
+    ? '<div style="padding:16px;border:1px solid #e5e5e5;color:#22c55e;font-weight:600">No anomalies detected. Invoice looks clean.</div>'
+    : r.anomalies.map(a => `
+      <div class="anomaly-card severity-${a.severity}">
+        <div class="anomaly-type ${a.severity}">${a.type} (${a.severity})</div>
+        <div class="anomaly-desc">${a.description}</div>
+      </div>
+    `).join('');
+
+  // Totals box
+  let totalsHTML = '';
+  totalsHTML += `<div class="totals-row"><span>Subtotal</span><span class="amount">$${formatNum(r.totals.subtotal)}</span></div>`;
+  if (r.totals.discount > 0) totalsHTML += `<div class="totals-row"><span>Discount</span><span class="amount" style="color:#22c55e">-$${formatNum(r.totals.discount)}</span></div>`;
+  if (r.totals.shipping > 0) totalsHTML += `<div class="totals-row"><span>Shipping</span><span class="amount">$${formatNum(r.totals.shipping)}</span></div>`;
+  if (r.totals.taxAmount > 0) totalsHTML += `<div class="totals-row"><span>Tax${r.totals.taxRate > 0 ? ' (' + r.totals.taxRate + '%)' : ''}</span><span class="amount">$${formatNum(r.totals.taxAmount)}</span></div>`;
+  totalsHTML += `<div class="totals-row grand"><span>Total</span><span class="amount">$${formatNum(r.totals.computedTotal)}</span></div>`;
+  if (r.totals.statedTotal > 0 && Math.abs(r.totals.computedTotal - r.totals.statedTotal) > 0.02) {
+    totalsHTML += `<div class="totals-row" style="color:#ef4444;font-size:13px;margin-top:8px"><span>Stated total on invoice</span><span class="amount">$${formatNum(r.totals.statedTotal)}</span></div>`;
+  }
+  document.getElementById('totalsBox').innerHTML = totalsHTML;
+
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function formatNum(n) {
+  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function loadSample() {
+  document.getElementById('input').value = `TechForge Solutions Inc.
+Invoice #INV-2026-0847
+Date: April 28, 2026
+Due: May 28, 2026
+
+Bill From: TechForge Solutions Inc., 450 Innovation Blvd, Austin TX 78701
+Bill To: Acme Corp, 200 Market St, San Francisco CA 94105
+
+Description                          Qty    Unit Price    Amount
+Frontend Development Services         80    $175.00       $14,000.00
+Backend API Integration                40    $195.00       $7,800.00
+UI/UX Design Consultation             20    $150.00       $3,000.00
+Cloud Infrastructure Setup             1    $2,500.00     $2,500.00
+AWS Hosting (3 months prepaid)          3    $890.00       $2,670.00
+SSL Certificate (Annual)               1    $299.00       $299.00
+Project Management                    60    $125.00       $7,500.00
+QA Testing & Bug Fixes                30    $145.00       $4,350.00
+Frontend Development Services         20    $175.00       $3,500.00
+Technical Documentation                1    $1,800.00     $1,800.00
+
+Subtotal: $47,419.00
+Discount: $2,000.00
+Shipping: $0.00
+Tax (8.25%): $3,747.07
+Total: $49,166.07`;
+  analyze();
+}
+</script>
+</body>
+</html>

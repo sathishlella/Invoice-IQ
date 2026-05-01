@@ -1,0 +1,6 @@
+{
+  "name": "invoiceiq-ai",
+  "version": "1.0.0",
+  "description": "InvoiceIQ AI — Invoice Parser & Expense Analyzer",
+  "private": true
+}
